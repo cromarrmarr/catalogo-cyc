@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://importadoracyc.com/sitemap.xml
+Sitemap: https://cromarrmarr.github.io/catalogo-cyc/sitemap.xml
