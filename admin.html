@@ -6,7 +6,7 @@
 body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:640px;margin:auto;padding:12px}
 input,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;box-sizing:border-box}
 input,textarea{width:100%;margin:4px 0}button{cursor:pointer}[type=checkbox]{width:auto}[hidden]{display:none!important}
-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}header h1{font-size:1.05rem}header img{height:40px;max-width:40vw;object-fit:contain;grid-column:2}header button{grid-column:3;justify-self:end;padding:8px 10px;font-size:.8rem}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}header h1{font-size:1.05rem}#views{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}#views a{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.8rem;background:var(--card);color:var(--fg);text-decoration:none}#views[hidden]{display:none}header img{height:40px;max-width:40vw;object-fit:contain;grid-column:2}header button{grid-column:3;justify-self:end;padding:8px 10px;font-size:.8rem}
 .pri,.on{background:var(--ac);color:var(--acf)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0}
@@ -16,6 +16,7 @@ label{display:block;margin-top:8px}#prev{max-height:180px;max-width:100%}
 .save{position:sticky;bottom:0;background:var(--bg);padding:8px 0;display:flex;gap:8px}.save button{flex:1}
 </style></head><body>
 <header><h1>Admin · Editor</h1><img src="logo.png" alt="Importadora CYC"><button id="exit" hidden>Cerrar sesión</button></header>
+<nav id="views" hidden><a href="index.html?vista=mayorista">👁 Ver mayorista</a><a href="index.html">👁 Ver público</a></nav>
 <p id="msg" role="status"></p>
 <p id="no" hidden>Inicia sesión como administrador desde <a href="index.html">la página principal</a>.</p>
 <main id="app" hidden>
@@ -80,7 +81,7 @@ F.onsubmit=async e=>{e.preventDefault();say('Guardando…');try{
  show(false);say('✅ Guardado');search()}catch(x){say('No se guardó: '+x.message)}};
 $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{lim=30;search()},300)};
 $('more').onclick=()=>{lim+=30;search()};$('new').onclick=()=>open_({});$('back').onclick=()=>{show(false);say('')};$('exit').onclick=out;
-if(S&&S.rol==='admin'){$('app').hidden=$('exit').hidden=false;chips();search();
+if(S&&S.rol==='admin'){$('app').hidden=$('exit').hidden=$('views').hidden=false;chips();search();
  (async()=>{let a=[],r;do{r=await api('/rest/v1/productos?select=categoria,grupo&order=id&limit=1000&offset='+a.length);a=a.concat(r)}while(r.length===1000);
   for(const [id,k] of [['cats','categoria'],['grps','grupo']])$(id).replaceChildren(...[...new Set(a.map(x=>x[k]).filter(Boolean))].sort().map(v=>{const o=el('option');o.value=v;return o}))})().catch(x=>say(x.message))}
 else $('no').hidden=false;

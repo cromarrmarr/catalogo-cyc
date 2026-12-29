@@ -198,7 +198,7 @@ DB.then(db=>{const rows=db&&db.filter(r=>r.grupo==='Escapes');
  ESC=rows&&rows.length?rows.map((r,i)=>item(r,'p'+i,IMGS[r.codigo])):LOCAL;
  ready=true;if(tab==='esc')fill();render()});
 window.addEventListener('hashchange',()=>{const h=location.hash;if(h==='#inyeccion'&&tab!=='iny')setTab('iny');else if(h==='#escape'&&tab!=='esc')setTab('esc')});
-</script><style>.topbar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.burger{justify-self:start}#lb{grid-column:3;grid-row:1;justify-self:end;margin-right:8px;padding:7px 10px;font-size:.8rem;white-space:nowrap}#mt{text-align:center;color:var(--ac);margin:12px}
+</script><style>.topbar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.burger{justify-self:start}#an{display:flex;justify-content:flex-end;gap:8px;padding:8px 8px 0}#an a{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.8rem;background:var(--card);color:var(--fg);text-decoration:none}#lb{grid-column:3;grid-row:1;justify-self:end;margin-right:8px;padding:7px 10px;font-size:.8rem;white-space:nowrap}#mt{text-align:center;color:var(--ac);margin:12px}
 #av{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;max-width:280px;z-index:50;background:#000b;color:#fff;padding:10px 12px;border-radius:10px;font-size:.9rem}
 #av button{background:none;border:0;color:#fff;margin-left:8px;cursor:pointer}
 #ld input{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font:inherit}</style>
@@ -220,7 +220,11 @@ async function mayorista(){
  document.body.insertAdjacentHTML('beforeend','<div id="av" role="status">Recuerda: pedido mínimo de 3 unidades.<button aria-label="Cerrar" onclick="av.remove()">✕</button></div>');
  setTimeout(()=>$('av')&&$('av').remove(),8000);
  const base=msg;msg=()=>'*Cotización mayorista*\nCuenta: '+S.email+'\n\n'+base()}
-if(S&&S.rol==='mayorista')mayorista().catch(out);
+const vista=S&&S.rol==='admin'&&location.search.includes('vista=mayorista');
+if(S&&S.rol==='admin'){const n=document.createElement('nav');n.id='an';
+ n.innerHTML='<a href="admin.html">✏️ Admin editor</a>'+(vista?'<a href="index.html">👁 Ver público</a>':'<a href="index.html?vista=mayorista">👁 Ver mayorista</a>');
+ document.querySelector('.topbar').after(n)}
+if(S&&(S.rol==='mayorista'||vista))mayorista().catch(out);
 $('lf').onsubmit=async e=>{e.preventDefault();$('lm').textContent='Entrando…';try{
  const r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({email:$('le').value,password:$('lp').value})});
  const d=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');
