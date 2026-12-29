@@ -6,7 +6,7 @@
 body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:640px;margin:auto;padding:12px}
 input,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;box-sizing:border-box}
 input,textarea{width:100%;margin:4px 0}button{cursor:pointer}[type=checkbox]{width:auto}[hidden]{display:none!important}
-header{display:flex;gap:10px;align-items:center}header h1{flex:1;font-size:1.2rem}header img{height:40px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}header h1{font-size:1.05rem}header img{height:40px;max-width:40vw;object-fit:contain;grid-column:2}header button{grid-column:3;justify-self:end;padding:8px 10px;font-size:.8rem}
 .pri,.on{background:var(--ac);color:var(--acf)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:6px 0}
@@ -15,7 +15,7 @@ header{display:flex;gap:10px;align-items:center}header h1{flex:1;font-size:1.2re
 label{display:block;margin-top:8px}#prev{max-height:180px;max-width:100%}
 .save{position:sticky;bottom:0;background:var(--bg);padding:8px 0;display:flex;gap:8px}.save button{flex:1}
 </style></head><body>
-<header><img src="logo.png" alt="Importadora CYC"><h1>Admin · Editor</h1><button id="exit" hidden>Cerrar sesión</button></header>
+<header><h1>Admin · Editor</h1><img src="logo.png" alt="Importadora CYC"><button id="exit" hidden>Cerrar sesión</button></header>
 <p id="msg" role="status"></p>
 <p id="no" hidden>Inicia sesión como administrador desde <a href="index.html">la página principal</a>.</p>
 <main id="app" hidden>
