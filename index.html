@@ -129,7 +129,7 @@ async function loadDB(){try{const c=new AbortController(),t=setTimeout(()=>c.abo
   if(!res.ok)throw new Error(res.status);r=await res.json();all=all.concat(r)}while(r.length===1000);
  clearTimeout(t);return all.length?all:null}catch(e){console.warn('Supabase no disponible',e);return null}}
 const DB=loadDB();
-const item=(r,id,img)=>({id,desc:r.descripcion||'',sku:r.codigo||'',name:r.nombre,brand:r.marca||'',price:Number(r.precio)||0,cat:r.categoria||'General',grp:r.grupo==='Escapes'?'':(r.grupo||''),img:r.foto_url||img||'',s:norm([r.nombre,r.codigo,r.marca,r.grupo].join(' '))});
+const item=(r,id,img)=>({id,db:r.id,desc:r.descripcion||'',sku:r.codigo||'',name:r.nombre,brand:r.marca||'',price:Number(r.precio)||0,cat:r.categoria||'General',grp:r.grupo==='Escapes'?'':(r.grupo||''),img:r.foto_url||img||'',s:norm([r.nombre,r.codigo,r.marca,r.grupo].join(' '))});
 const LOCAL=P.map((r,i)=>({id:'p'+i,sku:r[0],name:r[1],cat:CATS[r[2]]||'General',price:r[3],img:IMGS[r[0]]||'',brand:'',grp:'',s:norm(r[1]+' '+r[0])}));
 let ESC=[];
 let INY=null,tab='esc',shown=PAGE,cart={};
@@ -149,6 +149,7 @@ function loadIny(){
  if(rows&&rows.length){const f={};d.rows.forEach(r=>{f[r[0]+'|'+r[1]]=r[6];f[r[0]]=f[r[0]]||r[6]});
   INY=rows.map((r,i)=>item(r,'i'+i,f[r.codigo+'|'+r.nombre]||f[r.codigo]))}
  else INY=d.rows.map((r,i)=>({id:'i'+i,sku:r[0],name:r[1],brand:r[2],price:r[3],cat:d.cats[r[4]],grp:d.grps[r[5]],img:r[6],s:norm(r[1]+' '+r[0]+' '+r[2]+' '+d.grps[r[5]])}));
+ window.precios&&precios(INY);
  if(tab==='iny'){fill();render()}};
  s.onerror=()=>{$('st').textContent='No se pudo cargar el catálogo. Revisa tu conexión e intenta de nuevo.'};
  document.head.appendChild(s);}
@@ -197,5 +198,36 @@ DB.then(db=>{const rows=db&&db.filter(r=>r.grupo==='Escapes');
  ESC=rows&&rows.length?rows.map((r,i)=>item(r,'p'+i,IMGS[r.codigo])):LOCAL;
  ready=true;if(tab==='esc')fill();render()});
 window.addEventListener('hashchange',()=>{const h=location.hash;if(h==='#inyeccion'&&tab!=='iny')setTab('iny');else if(h==='#escape'&&tab!=='esc')setTab('esc')});
-</script><script src="menu.js" defer></script>
+</script><style>#lb{margin:0 0 8px auto;display:block}#mt{text-align:center;color:var(--ac);margin:12px}
+#av{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;max-width:280px;z-index:50;background:#000b;color:#fff;padding:10px 12px;border-radius:10px;font-size:.9rem}
+#av button{background:none;border:0;color:#fff;margin-left:8px;cursor:pointer}
+#ld input{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font:inherit}</style>
+<dialog id="ld"><form id="lf"><h3>Iniciar sesión</h3><input id="le" type="email" placeholder="Correo" required><input id="lp" type="password" placeholder="Contraseña" required><p id="lm" role="status"></p><button class="pri">Entrar</button> <button type="button" onclick="ld.close()">Cancelar</button></form></dialog>
+<script>
+(()=>{const U=SB.split('/rest/')[0];
+let S=null;try{S=JSON.parse(sessionStorage.getItem('cyc_sesion'))}catch(e){}
+const out=()=>{try{sessionStorage.removeItem('cyc_sesion')}catch(e){}location.reload()};
+async function get(p,t){const r=await fetch(U+p,{headers:{apikey:SBK,Authorization:'Bearer '+t}});if(!r.ok)throw new Error(r.status);return r.json()}
+const b=document.createElement('button');b.id='lb';b.textContent=S?'Cerrar sesión':'Iniciar sesión';
+b.onclick=()=>S?out():$('ld').showModal();document.querySelector('.hd').prepend(b);
+async function mayorista(){
+ let all=[],r;do{r=await get('/rest/v1/precios_mayorista?select=*&order=producto_id&limit=1000&offset='+all.length,S.t);all=all.concat(r)}while(r.length===1000);
+ const W=Object.fromEntries(all.map(x=>[x.producto_id,Number(x.precio)]));
+ await DB;
+ window.precios=L=>L&&L.forEach(p=>{if(W[p.db])p.price=W[p.db]});
+ precios(ESC);precios(INY);render();
+ document.querySelector('.hd').insertAdjacentHTML('beforebegin','<h2 id="mt">Precios para mayoristas</h2>');
+ document.body.insertAdjacentHTML('beforeend','<div id="av" role="status">Recuerda: pedido mínimo de 3 unidades.<button aria-label="Cerrar" onclick="av.remove()">✕</button></div>');
+ setTimeout(()=>$('av')&&$('av').remove(),8000);
+ const base=msg;msg=()=>'*Cotización mayorista*\nCuenta: '+S.email+'\n\n'+base()}
+if(S&&S.rol==='mayorista')mayorista().catch(out);
+$('lf').onsubmit=async e=>{e.preventDefault();$('lm').textContent='Entrando…';try{
+ const r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({email:$('le').value,password:$('lp').value})});
+ const d=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');
+ const [p]=await get('/rest/v1/perfiles?select=rol',d.access_token);if(!p)throw new Error('Esta cuenta no tiene acceso');
+ sessionStorage.setItem('cyc_sesion',JSON.stringify({t:d.access_token,email:$('le').value,rol:p.rol}));
+ if(p.rol==='admin')location.href='admin.html';else location.reload()
+}catch(x){$('lm').textContent=x.message}}})();
+</script>
+<script src="menu.js" defer></script>
 </body></html>
