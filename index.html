@@ -120,7 +120,18 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const money=n=>'$'+Number(n).toFixed(2);
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const PAGE=48;
-const ESC=P.map((r,i)=>({id:'p'+i,sku:r[0],name:r[1],cat:CATS[r[2]]||'General',price:r[3],img:IMGS[r[0]]||'',brand:'',grp:'',s:norm(r[1]+' '+r[0])}));
+const SB='https://ndqhjqemfjgjddlqrbej.supabase.co/rest/v1/productos';
+const SBK='sb_publishable_vttivTVLiUbn_0PB0GOYsg_l5_khbgS';
+let ready=false;
+// Lee los productos de Supabase; si falla devuelve null y se usan los datos del código
+async function loadDB(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);let all=[],r;
+ do{const res=await fetch(SB+'?select=*&order=id&limit=1000&offset='+all.length,{headers:{apikey:SBK},signal:c.signal});
+  if(!res.ok)throw new Error(res.status);r=await res.json();all=all.concat(r)}while(r.length===1000);
+ clearTimeout(t);return all.length?all:null}catch(e){console.warn('Supabase no disponible',e);return null}}
+const DB=loadDB();
+const item=(r,id,img)=>({id,sku:r.codigo||'',name:r.nombre,brand:r.marca||'',price:Number(r.precio)||0,cat:r.categoria||'General',grp:r.grupo==='Escapes'?'':(r.grupo||''),img:r.foto_url||img||'',s:norm([r.nombre,r.codigo,r.marca,r.grupo].join(' '))});
+const LOCAL=P.map((r,i)=>({id:'p'+i,sku:r[0],name:r[1],cat:CATS[r[2]]||'General',price:r[3],img:IMGS[r[0]]||'',brand:'',grp:'',s:norm(r[1]+' '+r[0])}));
+let ESC=[];
 let INY=null,tab='esc',shown=PAGE,cart={};
 const find=id=>id[0]==='p'?ESC[+id.slice(1)]:(INY&&INY[+id.slice(1)]);
 const list=()=>tab==='esc'?ESC:(INY||[]);
@@ -134,7 +145,11 @@ function fill(){const L=list(),srt=a=>[...new Set(a)].sort((x,y)=>x.localeCompar
 function loadIny(){
  $('st').textContent='Cargando catálogo…';
  const s=document.createElement('script');s.src='inyeccion.js';
- s.onload=()=>{const d=window.CYC_INY;INY=d.rows.map((r,i)=>({id:'i'+i,sku:r[0],name:r[1],brand:r[2],price:r[3],cat:d.cats[r[4]],grp:d.grps[r[5]],img:r[6],s:norm(r[1]+' '+r[0]+' '+r[2]+' '+d.grps[r[5]])}));if(tab==='iny'){fill();render()}};
+ s.onload=async()=>{const d=window.CYC_INY,db=await DB,rows=db&&db.filter(r=>r.grupo!=='Escapes');
+ if(rows&&rows.length){const f={};d.rows.forEach(r=>{f[r[0]+'|'+r[1]]=r[6];f[r[0]]=f[r[0]]||r[6]});
+  INY=rows.map((r,i)=>item(r,'i'+i,f[r.codigo+'|'+r.nombre]||f[r.codigo]))}
+ else INY=d.rows.map((r,i)=>({id:'i'+i,sku:r[0],name:r[1],brand:r[2],price:r[3],cat:d.cats[r[4]],grp:d.grps[r[5]],img:r[6],s:norm(r[1]+' '+r[0]+' '+r[2]+' '+d.grps[r[5]])}));
+ if(tab==='iny'){fill();render()}};
  s.onerror=()=>{$('st').textContent='No se pudo cargar el catálogo. Revisa tu conexión e intenta de nuevo.'};
  document.head.appendChild(s);}
 function setTab(t){tab=t;shown=PAGE;$('q').value='';
@@ -152,6 +167,7 @@ function render(){
  $('ct').textContent=tab==='esc'?'Sistemas de escape y catalizadores':'Repuestos de inyección y autopartes';
  const n=Object.values(cart).reduce((a,b)=>a+b,0);
  $('cs').textContent=n?`${n} unidad(es) en tu cotización`:'Tu cotización está vacía';
+ if(!ready){$('st').textContent='Cargando catálogo…';$('grid').innerHTML='';$('more').hidden=true;return}
  if(tab==='iny'&&!INY){$('grid').innerHTML='';$('more').hidden=true;return}
  const t=norm($('q').value.trim()),c=$('cat').value,g=$('grp').value;
  const L=list().filter(p=>(!c||p.cat===c)&&(!g||p.grp===g)&&(!t||t.split(' ').every(w=>p.s.includes(w))));
@@ -176,6 +192,9 @@ $('cat').addEventListener('change',()=>{shown=PAGE;render()});
 $('grp').addEventListener('change',()=>{shown=PAGE;render()});
 document.getElementById('intro')&&(document.getElementById('intro').onclick=function(){this.remove()},setTimeout(function(){var i=document.getElementById('intro');i&&i.remove()},3200));
 if(location.hash==='#inyeccion'||location.hash==='#escape'){setTab(location.hash==='#inyeccion'?'iny':'esc');setTimeout(function(){document.querySelector('.tabs').scrollIntoView()},80)}else{fill();render()}
+DB.then(db=>{const rows=db&&db.filter(r=>r.grupo==='Escapes');
+ ESC=rows&&rows.length?rows.map((r,i)=>item(r,'p'+i,IMGS[r.codigo])):LOCAL;
+ ready=true;if(tab==='esc')fill();render()});
 window.addEventListener('hashchange',()=>{const h=location.hash;if(h==='#inyeccion'&&tab!=='iny')setTab('iny');else if(h==='#escape'&&tab!=='esc')setTab('esc')});
 </script><script src="menu.js" defer></script>
 </body></html>
