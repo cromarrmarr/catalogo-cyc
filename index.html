@@ -129,7 +129,7 @@ async function loadDB(){try{const c=new AbortController(),t=setTimeout(()=>c.abo
   if(!res.ok)throw new Error(res.status);r=await res.json();all=all.concat(r)}while(r.length===1000);
  clearTimeout(t);return all.length?all:null}catch(e){console.warn('Supabase no disponible',e);return null}}
 const DB=loadDB();
-const item=(r,id,img)=>({id,sku:r.codigo||'',name:r.nombre,brand:r.marca||'',price:Number(r.precio)||0,cat:r.categoria||'General',grp:r.grupo==='Escapes'?'':(r.grupo||''),img:r.foto_url||img||'',s:norm([r.nombre,r.codigo,r.marca,r.grupo].join(' '))});
+const item=(r,id,img)=>({id,desc:r.descripcion||'',sku:r.codigo||'',name:r.nombre,brand:r.marca||'',price:Number(r.precio)||0,cat:r.categoria||'General',grp:r.grupo==='Escapes'?'':(r.grupo||''),img:r.foto_url||img||'',s:norm([r.nombre,r.codigo,r.marca,r.grupo].join(' '))});
 const LOCAL=P.map((r,i)=>({id:'p'+i,sku:r[0],name:r[1],cat:CATS[r[2]]||'General',price:r[3],img:IMGS[r[0]]||'',brand:'',grp:'',s:norm(r[1]+' '+r[0])}));
 let ESC=[];
 let INY=null,tab='esc',shown=PAGE,cart={};
@@ -161,6 +161,7 @@ function card(p){const q=cart[p.id]||0;
 return `<article class="card">${p.img?`<img class="ph" src="${p.img}" alt="${esc(p.name)}${p.sku?' - '+esc(p.sku):''}" width="250" height="130" loading="lazy" decoding="async">`:'<div class="ph no">Sin imagen</div>'}
 <span class="cat">${esc(p.cat)}</span><h3>${esc(p.name)}</h3>
 <div class="mut">${p.sku?'Código: '+esc(p.sku):'Consultar código'}${p.brand?' · Marca: '+esc(p.brand):''}</div>
+${p.desc?'<div class="mut">'+esc(p.desc)+'</div>':''}
 <b>${p.price>0?'Ref. '+money(p.price):'Precio a cotizar'}</b>
 <div class="row"><input type="number" min="1" value="1" id="n-${p.id}"><button class="pri" data-a="add" data-id="${p.id}">Agregar${q?' ('+q+')':''}</button></div></article>`}
 function render(){

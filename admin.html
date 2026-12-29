@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel CYC</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:520px;margin:auto;padding:16px}
+input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:1px solid #8886}
+button{cursor:pointer}.pri{background:#c62828;color:#fff;border:0}
+.it{text-align:left}label{display:block;margin-top:8px}[type=checkbox]{width:auto}
+img{max-width:100%;max-height:180px}
+</style></head><body>
+<h2>Panel Importadora CYC</h2><p id="msg" role="status"></p>
+<form id="login"><input id="em" type="email" placeholder="Correo" required><input id="pw" type="password" placeholder="Contraseña" required><button class="pri">Entrar</button></form>
+<section id="app" hidden>
+<input id="q" placeholder="Buscar por nombre o código"><button id="new">+ Producto nuevo</button><div id="list"></div>
+<form id="ed" hidden>
+<label>Nombre<input name="nombre" required></label><label>Código<input name="codigo"></label>
+<label>Marca<input name="marca"></label><label>Categoría<input name="categoria"></label>
+<label>Grupo (Escapes o marca del vehículo)<input name="grupo" required></label>
+<label>Precio<input name="precio" type="number" step="0.01" min="0"></label>
+<label>Descripción<textarea name="descripcion" rows="3"></textarea></label>
+<img id="prev" alt="Foto actual"><label>Cambiar foto<input id="file" type="file" accept="image/*"></label>
+<label><input type="checkbox" name="activo"> Visible en la página</label>
+<button class="pri">Guardar</button><button type="button" id="back">Volver</button>
+</form></section>
+<script>
+const URL_='https://ndqhjqemfjgjddlqrbej.supabase.co',KEY='sb_publishable_vttivTVLiUbn_0PB0GOYsg_l5_khbgS';
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t,F=$('ed');
+const CAMPOS=['nombre','codigo','marca','categoria','grupo','precio','descripcion'];
+let token='',cur=null,rows=[],timer;
+async function api(path,opt={}){
+ const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,...(token&&{Authorization:'Bearer '+token}),...opt.headers}});
+ const d=await r.json().catch(()=>null);
+ if(!r.ok){if(r.status===401){$('app').hidden=true;$('login').hidden=false}throw new Error(d&&(d.msg||d.message||d.error_description)||'Error '+r.status)}
+ return d}
+const json={'Content-Type':'application/json'};
+$('login').onsubmit=async e=>{e.preventDefault();say('Entrando…');try{
+ const d=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:json,body:JSON.stringify({email:$('em').value,password:$('pw').value})});
+ token=d.access_token;$('pw').value='';$('login').hidden=true;$('app').hidden=false;say('');search()}catch(x){say('No se pudo entrar: '+x.message)}};
+async function search(){try{
+ const t=$('q').value.replace(/[,()*%"\\]/g,' ').trim();
+ let p='/rest/v1/productos?select=*&order=nombre&limit=30';
+ if(t)p+='&or='+encodeURIComponent(`(nombre.ilike.*${t}*,codigo.ilike.*${t}*)`);
+ rows=await api(p);$('list').replaceChildren(...rows.map(r=>{const b=document.createElement('button');b.className='it';
+  b.textContent=`${r.nombre} · ${r.codigo||'sin código'} · $${r.precio??'—'}${r.activo?'':' (oculto)'}`;b.onclick=()=>open_(r);return b}))
+}catch(x){say(x.message)}}
+$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(search,300)};
+function show(edit){F.hidden=!edit;$('list').hidden=$('q').hidden=$('new').hidden=edit}
+function open_(r){cur=r;F.reset();CAMPOS.forEach(c=>F[c].value=r[c]??'');F.activo.checked=r.activo!==false;
+ $('prev').hidden=!r.foto_url;$('prev').src=r.foto_url||'';say('');show(true);scrollTo(0,0)}
+$('new').onclick=()=>open_({});$('back').onclick=()=>{show(false);say('')};
+async function upload(f){
+ const img=await createImageBitmap(f),k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82)),name=Date.now()+'.jpg';
+ await api('/storage/v1/object/fotos/'+name,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+ return URL_+'/storage/v1/object/public/fotos/'+name}
+F.onsubmit=async e=>{e.preventDefault();say('Guardando…');try{
+ const d={activo:F.activo.checked};CAMPOS.forEach(c=>d[c]=F[c].value.trim()||null);
+ if($('file').files[0])d.foto_url=await upload($('file').files[0]);
+ const out=await api('/rest/v1/productos'+(cur.id?'?id=eq.'+cur.id:''),{method:cur.id?'PATCH':'POST',headers:{...json,Prefer:'return=representation'},body:JSON.stringify(d)});
+ if(!out.length)throw new Error('Sin permiso para editar');
+ show(false);say('✅ Guardado');search()}catch(x){say('No se guardó: '+x.message)}};
+</script></body></html>
